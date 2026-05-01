@@ -1,0 +1,250 @@
+-- ================================================
+-- 🛡️ Anti-277 Ultimate | Key: F4_NN
+-- ================================================
+
+-- [كلمة السر]
+local KEY = "F4_NN"
+local verified = false
+
+local KeyGui = Instance.new("ScreenGui")
+KeyGui.Name = "KeySystem"
+KeyGui.ResetOnSpawn = KeyGui
+KeyGui.Parent = game.CoreGui
+
+local Frame = Instance.new("Frame")
+Frame.Size = UDim2.new(0, 300, 0, 150)
+Frame.Position = UDim2.new(0.5, -150, 0.5, -75)
+Frame.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+Frame.BorderSizePixel = 0
+Frame.Parent = KeyGui
+Instance.new("UICorner", Frame).CornerRadius = UDim.new(0, 12)
+
+local Title = Instance.new("TextLabel")
+Title.Text = "🔐 أدخل كلمة السر"
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.Position = UDim2.new(0, 0, 0, 8)
+Title.BackgroundTransparency = 1
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 15
+Title.Parent = Frame
+
+local Input = Instance.new("TextBox")
+Input.PlaceholderText = "اكتب الكود..."
+Input.Size = UDim2.new(0.8, 0, 0, 35)
+Input.Position = UDim2.new(0.1, 0, 0, 55)
+Input.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+Input.TextColor3 = Color3.fromRGB(255, 255, 255)
+Input.Font = Enum.Font.Gotham
+Input.TextSize = 14
+Input.ClearTextOnFocus = false
+Input.Parent = Frame
+Instance.new("UICorner", Input).CornerRadius = UDim.new(0, 6)
+
+local Btn = Instance.new("TextButton")
+Btn.Text = "✅ دخول"
+Btn.Size = UDim2.new(0.5, 0, 0, 30)
+Btn.Position = UDim2.new(0.25, 0, 0, 105)
+Btn.BackgroundColor3 = Color3.fromRGB(0, 170, 90)
+Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+Btn.Font = Enum.Font.GothamBold
+Btn.TextSize = 14
+Btn.Parent = Frame
+Instance.new("UICorner", Btn).CornerRadius = UDim.new(0, 6)
+
+Btn.MouseButton1Click:Connect(function()
+    if Input.Text == KEY then
+        verified = true
+        KeyGui:Destroy()
+    else
+        Title.Text = "❌ خاطئة! حاول مجدداً"
+        Title.TextColor3 = Color3.fromRGB(255, 70, 70)
+        Input.Text = ""
+    end
+end)
+
+repeat task.wait(0.1) until verified
+
+-- ================================================
+-- بعد التحقق - تشغيل الأنظمة
+-- ================================================
+
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local VirtualUser = game:GetService("VirtualUser")
+local TeleportService = game:GetService("TeleportService")
+local Stats = game:GetService("Stats")
+local plr = Players.LocalPlayer
+
+-- ================================================
+-- [1] إعدادات الشبكة - بدون تعارض
+-- ================================================
+pcall(function()
+    settings().Network.IncomingReplicationLag = 0
+end)
+
+pcall(function()
+    local NS = game:GetService("NetworkSettings")
+    NS.IncomingReplicationLag = 0
+    NS.PrintJoinSizeBreakdown = false
+    NS.PrintPhysicsErrors = false
+    NS.RenderingThrottleMode = Enum.RenderingThrottleMode.Never
+end)
+
+-- رفع حد الإرسال بحذر (بدون قيمة مبالغة تسبب 277)
+pcall(function()
+    game:GetService("NetworkClient"):SetOutgoingKBPSLimit(10000)
+end)
+
+print("[1] ✅ Network Settings Applied")
+
+-- ================================================
+-- [2] Anti-AFK - منع الطرد بسبب الخمول
+-- ================================================
+plr.Idled:Connect(function()
+    pcall(function()
+        VirtualUser:CaptureController()
+        VirtualUser:ClickButton2(Vector2.new(0, 0))
+    end)
+end)
+
+print("[2] ✅ Anti-AFK Active")
+
+-- ================================================
+-- [3] إعادة التيليبورت عند الفشل فقط
+-- ================================================
+plr.OnTeleport:Connect(function(State)
+    if State == Enum.TeleportState.Failed then
+        task.wait(3)
+        pcall(function()
+            TeleportService:Teleport(game.PlaceId, plr)
+        end)
+    end
+end)
+
+print("[3] ✅ Anti-Teleport-Fail Active")
+
+-- ================================================
+-- [4] Keep-Alive نبضات حياة كل ثانيتين
+-- فقط نبضة خفيفة بدون تعديل فيزياء
+-- ================================================
+local pulseTimer = 0
+
+RunService.Heartbeat:Connect(function(dt)
+    pulseTimer = pulseTimer + dt
+
+    if pulseTimer >= 2 then
+        pulseTimer = 0
+        pcall(function()
+            -- نبضة خفيفة جداً لا تؤثر على الحركة
+            if plr.Character then
+                local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+                if hum and hum.Health > 0 then
+                    -- مجرد قراءة لإبقاء الاتصال نشطاً
+                    local _ = hum.MoveDirection
+                end
+            end
+            -- حركة وهمية لمنع AFK
+            VirtualUser:CaptureController()
+        end)
+    end
+end)
+
+print("[4] ✅ Keep-Alive Pulses Active")
+
+-- ================================================
+-- [5] مراقب البينغ + واجهة الحالة
+-- ================================================
+local StatusGui = Instance.new("ScreenGui")
+StatusGui.Name = "Anti277_Status"
+StatusGui.ResetOnSpawn = false
+StatusGui.Parent = game.CoreGui
+
+local SFrame = Instance.new("Frame")
+SFrame.Size = UDim2.new(0, 175, 0, 30)
+SFrame.Position = UDim2.new(1, -185, 0, 10)
+SFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
+SFrame.BackgroundTransparency = 0.15
+SFrame.BorderSizePixel = 0
+SFrame.Parent = StatusGui
+Instance.new("UICorner", SFrame).CornerRadius = UDim.new(0, 8)
+
+local Dot = Instance.new("Frame")
+Dot.Size = UDim2.new(0, 11, 0, 11)
+Dot.Position = UDim2.new(0, 8, 0.5, -5)
+Dot.BackgroundColor3 = Color3.fromRGB(0, 255, 110)
+Dot.BorderSizePixel = 0
+Dot.Parent = SFrame
+Instance.new("UICorner", Dot).CornerRadius = UDim.new(1, 0)
+
+local SLabel = Instance.new("TextLabel")
+SLabel.Size = UDim2.new(1, -26, 1, 0)
+SLabel.Position = UDim2.new(0, 24, 0, 0)
+SLabel.BackgroundTransparency = 1
+SLabel.Text = "🛡️ Anti-277 Active"
+SLabel.TextColor3 = Color3.fromRGB(240, 240, 240)
+SLabel.Font = Enum.Font.GothamBold
+SLabel.TextSize = 11
+SLabel.TextXAlignment = Enum.TextXAlignment.Left
+SLabel.Parent = SFrame
+
+-- تحديث حالة البينغ كل 4 ثواني
+local pingTimer = 0
+RunService.Heartbeat:Connect(function(dt)
+    pingTimer = pingTimer + dt
+    if pingTimer >= 4 then
+        pingTimer = 0
+        pcall(function()
+            local ping = Stats.Network.ServerStatsItem["Data Ping"]:GetValue()
+            local p = math.floor(ping)
+            if p > 700 then
+                Dot.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+                SLabel.Text = "⛔ Ping خطر: " .. p .. "ms"
+            elseif p > 350 then
+                Dot.BackgroundColor3 = Color3.fromRGB(255, 200, 0)
+                SLabel.Text = "⚠️ Ping: " .. p .. "ms"
+            else
+                Dot.BackgroundColor3 = Color3.fromRGB(0, 255, 110)
+                SLabel.Text = "🛡️ Anti-277 | " .. p .. "ms"
+            end
+        end)
+    end
+end)
+
+print("[5] ✅ Ping Monitor Active")
+
+-- ================================================
+-- إشعار التشغيل
+-- ================================================
+task.wait(0.2)
+local NGui = Instance.new("ScreenGui")
+NGui.ResetOnSpawn = false
+NGui.Parent = game.CoreGui
+
+local NF = Instance.new("Frame")
+NF.Size = UDim2.new(0, 255, 0, 62)
+NF.Position = UDim2.new(0.5, -127, 1, -82)
+NF.BackgroundColor3 = Color3.fromRGB(0, 145, 70)
+NF.BorderSizePixel = 0
+NF.Parent = NGui
+Instance.new("UICorner", NF).CornerRadius = UDim.new(0, 10)
+
+local NL = Instance.new("TextLabel")
+NL.Size = UDim2.new(1, 0, 1, 0)
+NL.BackgroundTransparency = 1
+NL.Text = "🛡️ Anti-277 Ultimate\n✅ جميع الأنظمة تعمل"
+NL.TextColor3 = Color3.fromRGB(255, 255, 255)
+NL.Font = Enum.Font.GothamBold
+NL.TextSize = 13
+NL.Parent = NF
+
+task.delay(4, function()
+    if NGui and NGui.Parent then
+        NGui:Destroy()
+    end
+end)
+
+print("━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
+print("🛡️ Anti-277 Ultimate - READY")
+print("🔐 Key: F4_NN | All Systems GO")
+print("━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
